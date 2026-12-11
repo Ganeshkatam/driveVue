@@ -8,6 +8,7 @@ import com.drivevue.core.database.DriveVueDatabase
 import com.drivevue.core.metadata.image.TmdbImageLoaderFactory
 import com.drivevue.core.metadata.repository.MetadataRepository
 import com.drivevue.core.metadata.repository.MetadataRepositoryImpl
+import com.drivevue.core.network.drive.DriveAccessTokenProvider
 import com.drivevue.core.network.drive.DriveApiService
 import com.drivevue.core.network.drive.DriveNetworkModule
 import com.drivevue.core.network.tmdb.TmdbApiKeyProvider
@@ -44,6 +45,9 @@ class DriveVueTvApp : Application(), SingletonImageLoader.Factory {
     lateinit var driveRepository: DriveRepository
         private set
 
+    lateinit var driveTokenProvider: DriveAccessTokenProvider
+        private set
+
     lateinit var metadataRepository: MetadataRepository
         private set
 
@@ -60,6 +64,7 @@ class DriveVueTvApp : Application(), SingletonImageLoader.Factory {
         database = DriveVueDatabase.getInstance(this)
 
         val authBridge = SecureDriveAuthBridge(secureTokenStorage)
+        driveTokenProvider = authBridge
         val driveApiService: DriveApiService = DriveNetworkModule.createDriveApiService(authBridge)
         val scanner = DriveScanner(
             driveApiService = driveApiService,

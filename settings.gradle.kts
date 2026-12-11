@@ -39,6 +39,7 @@ include(":feature:library")
 include(":feature:home")
 include(":feature:details")
 include(":feature:search")
+include(":feature:playback")
 include(":app-tv")
 include(":app-companion")
 

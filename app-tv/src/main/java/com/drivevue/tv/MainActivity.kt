@@ -10,6 +10,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -17,10 +18,12 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.drivevue.core.database.entity.WatchProgressEntity
 import com.drivevue.core.ui.theme.DriveVueDarkBg
 import com.drivevue.core.ui.theme.DriveVueTheme
 import com.drivevue.feature.authentication.ui.TvAuthState
@@ -29,11 +32,15 @@ import com.drivevue.feature.details.MovieDetailsScreen
 import com.drivevue.feature.details.MovieDetailsViewModel
 import com.drivevue.feature.home.HomeScreen
 import com.drivevue.feature.home.HomeViewModel
+import com.drivevue.feature.playback.data.DriveMediaDataSourceFactory
+import com.drivevue.feature.playback.data.WatchProgressTracker
+import com.drivevue.feature.playback.player.ExoPlayerPlaybackEngine
+import com.drivevue.feature.playback.presentation.PlaybackScreen
+import com.drivevue.feature.playback.presentation.PlaybackViewModel
 import com.drivevue.feature.search.SearchScreen
 import com.drivevue.feature.search.SearchViewModel
 import com.drivevue.tv.navigation.TvDestination
 import com.drivevue.tv.ui.login.TvLoginScreen
-import com.drivevue.tv.ui.playback.PlaybackStagingScreen
 import com.drivevue.tv.ui.settings.TvSettingsScreen
 import com.drivevue.tv.ui.splash.TvSplashScreen
 import kotlinx.coroutines.launch
@@ -165,7 +172,7 @@ class MainActivity : ComponentActivity() {
                                         navigate(TvDestination.Details(item.driveFileId))
                                     },
                                     onPlayMovie = { item ->
-                                        navigate(TvDestination.PlaybackStaging(item.driveFileId))
+                                        navigate(TvDestination.Playback(item.driveFileId))
                                     },
                                     onSearchClick = {
                                         navigate(TvDestination.Search)
@@ -206,7 +213,7 @@ class MainActivity : ComponentActivity() {
                                     state = detailsState,
                                     onPlayClick = { item, startFromBeginning ->
                                         navigate(
-                                            TvDestination.PlaybackStaging(
+                                            TvDestination.Playback(
                                                 driveFileId = item.driveFileId,
                                                 startFromBeginning = startFromBeginning
                                             )
@@ -268,28 +275,75 @@ class MainActivity : ComponentActivity() {
                                 )
                             }
 
-                            is TvDestination.PlaybackStaging -> {
-                                val item = homeState.allItems.firstOrNull {
-                                    it.driveFileId == destination.driveFileId
+                            is TvDestination.Playback -> {
+                                val playbackKey = "${destination.driveFileId}_${destination.startFromBeginning}"
+                                val engine = remember(playbackKey) {
+                                    val client = DriveMediaDataSourceFactory.createMediaOkHttpClient(app.driveTokenProvider)
+                                    val dsFactory = DriveMediaDataSourceFactory.createDataSourceFactory(client)
+                                    ExoPlayerPlaybackEngine(
+                                        context = app,
+                                        dataSourceFactory = dsFactory
+                                    )
                                 }
-                                PlaybackStagingScreen(
-                                    item = item,
-                                    startFromBeginning = destination.startFromBeginning,
-                                    onSaveDemoProgress = {
-                                        scope.launch {
-                                            app.database.watchProgressDao().upsert(
-                                                WatchProgressEntity(
-                                                    driveFileId = destination.driveFileId,
-                                                    positionMs = 42L * 60L * 1000L,
-                                                    durationMs = 120L * 60L * 1000L,
-                                                    isCompleted = false,
-                                                    lastWatchedAtEpochMs = System.currentTimeMillis()
-                                                )
-                                            )
+                                val playbackViewModel: PlaybackViewModel = viewModel(
+                                    key = "playback_$playbackKey",
+                                    factory = object : ViewModelProvider.Factory {
+                                        @Suppress("UNCHECKED_CAST")
+                                        override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                                            return PlaybackViewModel(
+                                                driveFileId = destination.driveFileId,
+                                                startFromBeginning = destination.startFromBeginning,
+                                                driveFileDao = app.database.driveFileDao(),
+                                                metadataRepository = app.metadataRepository,
+                                                watchProgressTracker = WatchProgressTracker(app.database.watchProgressDao()),
+                                                tokenProvider = app.driveTokenProvider,
+                                                playbackEngine = engine
+                                            ) as T
                                         }
-                                        popBack()
+                                    }
+                                )
+                                val playbackState by playbackViewModel.uiState.collectAsState()
+                                val lifecycleOwner = LocalLifecycleOwner.current
+
+                                DisposableEffect(lifecycleOwner, playbackViewModel, engine) {
+                                    val observer = LifecycleEventObserver { _, event ->
+                                        if (event == Lifecycle.Event.ON_PAUSE || event == Lifecycle.Event.ON_STOP) {
+                                            engine.pause()
+                                            playbackViewModel.persistProgressBeforeExit()
+                                        }
+                                    }
+                                    lifecycleOwner.lifecycle.addObserver(observer)
+                                    onDispose {
+                                        lifecycleOwner.lifecycle.removeObserver(observer)
+                                        playbackViewModel.persistProgressBeforeExit()
+                                        engine.release()
+                                    }
+                                }
+
+                                PlaybackScreen(
+                                    state = playbackState,
+                                    player = engine.exoPlayer,
+                                    onTogglePlayPause = { playbackViewModel.togglePlayPause() },
+                                    onSeekBackward = { playbackViewModel.seekBackward() },
+                                    onSeekForward = { playbackViewModel.seekForward() },
+                                    onSetSpeed = { playbackViewModel.setPlaybackSpeed(it) },
+                                    onSelectAudioTrack = { g, t -> playbackViewModel.selectAudioTrack(g, t) },
+                                    onSelectSubtitleTrack = { g, t -> playbackViewModel.selectSubtitleTrack(g, t) },
+                                    onDisableSubtitles = { playbackViewModel.disableSubtitles() },
+                                    onTogglePanel = { playbackViewModel.togglePanel(it) },
+                                    onClosePanel = { playbackViewModel.closePanel() },
+                                    onShowHud = { playbackViewModel.showHud() },
+                                    onHideHud = { playbackViewModel.hideHud() },
+                                    onRetry = { playbackViewModel.retryPlayback() },
+                                    onReplay = { playbackViewModel.replayFromBeginning() },
+                                    onReconnectAccount = {
+                                        authViewModel.startPairingSession()
+                                        replaceRoot(TvDestination.Pairing)
                                     },
-                                    onBackClick = { popBack() }
+                                    onBackClick = {
+                                        playbackViewModel.persistProgressBeforeExit()
+                                        popBack()
+                                    }
                                 )
                             }
                         }

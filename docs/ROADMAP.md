@@ -60,17 +60,17 @@ This roadmap is synchronized with the **DriveVue — User Journey & Architecture
 
 ---
 
-## Phase 5 — Media3 Video Player *(Next)*
+## Phase 5 — Media3 Video Player
 
-- [ ] Integrate AndroidX Media3 (`ExoPlayer`) with Google Drive authenticated `DataSource` supporting HTTP `Range` seeking.
-- [ ] Support MP4, MKV, and device-supported AVI containers without hardcoding unsupported codecs.
-- [ ] Implement playback controls, audio track selection, subtitle selection/rendering, and playback speed (`Use playback controls and tracks`).
-- [ ] Implement local watch-progress saving and automatic resume (`Save watch progress locally -> Continue Watching`).
-- [ ] Implement recoverable playback error handling and unsupported-codec/network guidance (`Playback supported? -> No -> Show codec or network guidance`).
+- [x] Integrate AndroidX Media3 (`ExoPlayer`) with Google Drive authenticated `DataSource` supporting HTTP `Range` seeking.
+- [x] Support MP4, MKV, and device-supported AVI containers without hardcoding unsupported codecs.
+- [x] Implement playback controls, audio track selection, subtitle selection/rendering, and playback speed (`Use playback controls and tracks`).
+- [x] Implement local watch-progress saving and automatic resume (`Save watch progress locally -> Continue Watching`).
+- [x] Implement recoverable playback error handling and unsupported-codec/network guidance (`Playback supported? -> No -> Show codec or network guidance`).
 
 ---
 
-## Phase 6 — Local Database Synchronization & Offline Support
+## Phase 6 — Local Database Synchronization & Offline Support *(Next)*
 
 - [ ] Expand Room schema (`movies`, `watch_progress`, `genres` alongside `drive_files` and `sync_state`).
 - [ ] Implement WorkManager background incremental Drive synchronization.

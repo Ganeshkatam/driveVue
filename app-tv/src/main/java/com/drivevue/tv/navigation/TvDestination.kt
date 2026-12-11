@@ -7,7 +7,7 @@ sealed interface TvDestination {
     data object Search : TvDestination
     data object Settings : TvDestination
     data class Details(val driveFileId: String) : TvDestination
-    data class PlaybackStaging(
+    data class Playback(
         val driveFileId: String,
         val startFromBeginning: Boolean = false
     ) : TvDestination

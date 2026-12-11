@@ -80,6 +80,7 @@ dependencies {
     implementation(project(":feature:home"))
     implementation(project(":feature:details"))
     implementation(project(":feature:search"))
+    implementation(project(":feature:playback"))
 
     val composeBom = platform(libs.androidx.compose.bom)
     implementation(composeBom)
