@@ -1,0 +1,23 @@
+# Copy this file to `local.properties` (which is gitignored) on each development machine.
+# Never commit real API keys, keystores, passwords, or `local.properties`.
+
+# Android SDK location (auto-filled by Android Studio; adjust for your OS)
+# Windows example: sdk.dir=C:\\Users\\YOUR_USER\\AppData\\Local\\Android\\Sdk
+# macOS example:   sdk.dir=/Users/YOUR_USER/Library/Android/sdk
+# Linux example:   sdk.dir=/home/YOUR_USER/Android/Sdk
+sdk.dir=
+
+# Google OAuth 2.0 Android Client ID used by `:app-companion` (Chrome Custom Tabs + PKCE)
+# Important: Register your development machine's debug SHA-1 (`./gradlew :app-companion:signingReport`)
+# in Google Cloud Console, or copy `~/.android/debug.keystore` from your primary machine.
+GOOGLE_OAUTH_CLIENT_ID=YOUR_ANDROID_CLIENT_ID.apps.googleusercontent.com
+
+# TMDB read credential used by `:app-tv` (either v3 API key or v4 read access token)
+TMDB_API_KEY=YOUR_TMDB_V3_API_KEY
+# TMDB_READ_ACCESS_TOKEN=YOUR_TMDB_V4_READ_ACCESS_TOKEN
+
+# Optional release upload signing config (required only for signed release APKs / AABs)
+# DRIVEVUE_KEYSTORE_PATH=release-upload.keystore
+# DRIVEVUE_KEYSTORE_PASSWORD=
+# DRIVEVUE_KEY_ALIAS=
+# DRIVEVUE_KEY_PASSWORD=

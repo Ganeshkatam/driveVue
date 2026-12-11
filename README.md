@@ -1,73 +1,85 @@
-# driveVue
+# DriveVue
 
 **Your Drive. Your screen.**
 
-driveVue is a TV-first personal media player for Android TV and Amazon Fire TV. It connects to a user's own Google Drive library, presents a browsable media collection with TMDB metadata, and streams media directly from Drive.
+DriveVue is a serverless Bring-Your-Own-Storage (BYOS) media player for **Android TV** (`:app-tv`, `com.drivevue.tv`) paired with an **Android Phone Companion** (`:app-companion`, `com.drivevue.companion`). Users connect their own Google Drive accounts via read-only OAuth (`drive.readonly`), pair over local Wi-Fi using a QR code / 6-digit PIN, browse TMDB-matched posters offline via Room, and stream directly with AndroidX Media3—with no developer-operated backend server.
 
-> **Status:** Early-stage project foundation. Architecture and planning documents are committed; working playback and OAuth integration are not yet implemented.
+*(Amazon Fire TV support is planned for a future version; see [docs/ROADMAP.md](docs/ROADMAP.md).)*
 
-## Product goals
-
-- Browse a personal Google Drive media library on a television.
-- Stream supported media directly from Drive without uploading it to a driveVue server.
-- Present posters, descriptions, release years, and other metadata using TMDB.
-- Provide a 10-foot interface designed for a remote control.
-- Use a phone companion flow for Google authorization and optional LAN QR pairing.
-- Keep credentials and tokens out of source control.
-
-## Planned stack
+## Technology Stack
 
 | Area | Technology |
 |---|---|
 | Language | Kotlin |
-| UI | Jetpack Compose for TV |
-| Playback | AndroidX Media3 |
-| Local persistence | Room |
-| Authorization | Google Identity / OAuth 2.0 |
-| Cloud library | Google Drive API |
-| Metadata | TMDB API |
-| Build | Gradle Kotlin DSL |
+| UI | Jetpack Compose for TV + Material 3 |
+| Playback | AndroidX Media3 (`ExoPlayer` + authenticated HTTP Range streaming) |
+| Local Persistence | Room SQLite (`:core:database`) + WorkManager sync |
+| Authorization | Google OAuth 2.0 + PKCE (`S256`) + AES-256-GCM Android Keystore |
+| Cloud Library | Google Drive API v3 (`files.list`, `drives.list`) |
+| Metadata | TMDB API + Coil 3 image caching |
+| Build | Gradle Kotlin DSL + Version Catalog (`gradle/libs.versions.toml`) |
 
-Technology choices will be validated against current stable Android and provider APIs during implementation.
+## Project Modules
 
-## Architecture
+- **`app-tv`**: Android TV Leanback launcher app, D-pad navigation, WorkManager sync, and settings/account disconnect.
+- **`app-companion`**: Phone companion app running Chrome Custom Tabs OAuth + PKCE and encrypted LAN QR/PIN handoff.
+- **`core/common`, `core/network`, `core/security`, `core/database`, `core/metadata`**: Shared models, Retrofit/OkHttp interceptors, Keystore AES-256-GCM/HMAC crypto, Room schema & migrations, filename parser & TMDB client.
+- **`feature/authentication`, `feature/library`, `feature/home`, `feature/details`, `feature/search`, `feature/playback`**: Feature screens, ViewModels, Drive scanner, and Media3 player.
 
-The application is organized around clear boundaries:
+## Setting Up on a New Laptop
 
-- **Presentation:** TV screens, remote focus, navigation, and view models.
-- **Domain:** library, media item, playback, and metadata use cases.
-- **Data:** Drive API, TMDB API, Room, and repository implementations.
-- **Playback:** Media3 player lifecycle, media source resolution, and playback state.
-- **Authorization:** OAuth token acquisition, refresh, revocation, and account state.
+1. **Install prerequisites**
+   - **JDK 21** (`JAVA_HOME` configured)
+   - **Android Studio** with **Android SDK Platform 34** (`compileSdk = 34`, `targetSdk = 34`)
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/ROADMAP.md](docs/ROADMAP.md).
+2. **Clone and create `local.properties`**
+   ```powershell
+   git clone https://github.com/Ganeshkatam/driveVue.git
+   cd driveVue
+   copy local.properties.example local.properties
+   ```
+   Fill in your machine-local `local.properties` (this file is gitignored and must never be committed):
+   - `sdk.dir` — Android SDK path (Android Studio sets this automatically on open)
+   - `GOOGLE_OAUTH_CLIENT_ID` — Android OAuth 2.0 Client ID for `com.drivevue.companion`
+   - `TMDB_API_KEY` *(or `TMDB_READ_ACCESS_TOKEN`)* — TMDB API read credential for live movie posters/metadata
 
-## Security principles
+3. **Align the Android Debug Keystore SHA-1 (for OAuth sign-in on another machine)**
+   - Google OAuth checks both `com.drivevue.companion` and your APK's **SHA-1** fingerprint.
+   - On a new laptop, either copy `%USERPROFILE%\.android\debug.keystore` (`~/.android/debug.keystore`) from your primary machine, or add the new laptop's debug SHA-1 in Google Cloud Console:
+     ```powershell
+     .\gradlew.bat :app-companion:signingReport
+     ```
 
-- Use the least-privilege Google Drive scopes that satisfy actual product requirements.
-- Do not embed OAuth client secrets, API keys, signing keys, or access/refresh tokens in the repository.
-- Treat Drive filenames, metadata, and remote API responses as untrusted input.
-- Keep authorization and network access behind repository/data-source boundaries.
-- Avoid logging tokens, authorization headers, or private file contents.
-- Use HTTPS and validate remote responses before passing media URLs to the player.
+4. **Build, test, and lint**
+   ```powershell
+   # Run all JVM unit & Robolectric Compose UI tests
+   .\gradlew.bat testDebugUnitTest --no-daemon
 
-## Getting started
+   # Run Android Lint checks
+   .\gradlew.bat :app-tv:lintDebug :app-companion:lintDebug --no-daemon
 
-This repository is currently a project foundation, not yet a buildable Android application. Android Gradle modules and application code will be added in subsequent implementation steps.
+   # Build debug APKs
+   .\gradlew.bat :app-tv:assembleDebug :app-companion:assembleDebug --no-daemon
+   ```
 
-1. Install Android Studio and a compatible JDK.
-2. Configure Android SDK and an Android TV emulator or device.
-3. Create the Android application modules according to the architecture document.
-4. Configure Google OAuth and TMDB credentials using local configuration or CI secrets. Never commit credentials.
-5. Implement and test authorization, Drive discovery, metadata enrichment, and playback independently.
+   For R8-minified release signing and Google OAuth verification instructions, see [docs/OAUTH_VERIFICATION_AND_RELEASE.md](docs/OAUTH_VERIFICATION_AND_RELEASE.md).
 
-## Documentation
+## Security Principles
+
+- Request only least-privilege Google scopes (`https://www.googleapis.com/auth/drive.readonly` plus `openid email profile`).
+- Never commit OAuth client secrets (`client_secret_*.json`), `local.properties`, TMDB keys, keystores (`*.jks`, `*.keystore`), or tokens.
+- Keep tokens encrypted in Android Keystore AES-256-GCM and omit credentials from QR URIs, URLs, and logs.
+
+## Documentation & Links
 
 - [Architecture](docs/ARCHITECTURE.md)
-- [Roadmap](docs/ROADMAP.md)
+- [Development Roadmap](docs/ROADMAP.md)
+- [Privacy Policy](docs/PRIVACY_POLICY.md)
+- [OAuth Verification & Play Release Guide](docs/OAUTH_VERIFICATION_AND_RELEASE.md)
 - [Contributing](CONTRIBUTING.md)
-- [Security policy](SECURITY.md)
+- [Security Policy](SECURITY.md)
+- Website repository: [Ganeshkatam/drivevue-website](https://github.com/Ganeshkatam/drivevue-website)
 
 ## License
 
-No open-source license has been selected. The repository's LICENSE file reserves all rights; do not assume the source is available for reuse.
+All rights reserved. See [LICENSE](LICENSE) for details.
