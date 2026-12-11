@@ -75,6 +75,17 @@ object PlaybackErrorClassifier {
 
     fun classifyMissingToken(): PlaybackGuidanceError = authExpiredError()
 
+    fun classifyOffline(): PlaybackGuidanceError = PlaybackGuidanceError(
+        category = PlaybackErrorCategory.NETWORK_OR_SEEK_FAILURE,
+        title = "Offline — Internet Connection Required",
+        message = "Your TV does not currently have internet access to stream from Google Drive.",
+        guidanceSteps = listOf(
+            "Connect your TV to Wi-Fi or Ethernet.",
+            "Your cached movie metadata and saved resume position remain intact — press Retry once online."
+        ),
+        canRetry = true
+    )
+
     private fun classifyHttpStatus(statusCode: Int): PlaybackGuidanceError {
         return when (statusCode) {
             401 -> authExpiredError()

@@ -26,6 +26,7 @@ data class HomeUiState(
     val driveError: DriveError? = null,
     val metadataError: DriveError? = null,
     val requiresReauth: Boolean = false,
+    val isOnline: Boolean = true,
     val hasCompletedInitialLoad: Boolean = false
 ) {
     val isBusy: Boolean

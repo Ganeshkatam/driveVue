@@ -77,6 +77,7 @@ internal class InMemoryWatchProgressDao : WatchProgressDao {
         map.remove(driveFileId)
         flow.value = map.values.toList()
     }
+    override suspend fun pruneOrphanedProgress(): Int = 0
     override suspend fun clearAll() {
         map.clear()
         flow.value = emptyList()

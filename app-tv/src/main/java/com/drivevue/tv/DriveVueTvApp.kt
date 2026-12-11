@@ -14,6 +14,8 @@ import com.drivevue.core.network.drive.DriveNetworkModule
 import com.drivevue.core.network.tmdb.TmdbApiKeyProvider
 import com.drivevue.core.network.tmdb.TmdbApiService
 import com.drivevue.core.network.tmdb.TmdbNetworkModule
+import com.drivevue.core.network.util.ConnectivityNetworkMonitor
+import com.drivevue.core.network.util.NetworkMonitor
 import com.drivevue.core.security.keystore.AndroidKeystoreManager
 import com.drivevue.core.security.keystore.KeystoreManager
 import com.drivevue.core.security.storage.EncryptedTokenStorage
@@ -24,13 +26,14 @@ import com.drivevue.feature.library.data.auth.SecureDriveAuthBridge
 import com.drivevue.feature.library.data.repository.DriveRepositoryImpl
 import com.drivevue.feature.library.data.scanner.DriveScanner
 import com.drivevue.feature.library.domain.repository.DriveRepository
+import com.drivevue.tv.sync.LibrarySyncDependenciesProvider
 
-class DriveVueTvApp : Application(), SingletonImageLoader.Factory {
+class DriveVueTvApp : Application(), SingletonImageLoader.Factory, LibrarySyncDependenciesProvider {
 
     lateinit var keystoreManager: KeystoreManager
         private set
 
-    lateinit var secureTokenStorage: SecureTokenStorage
+    override lateinit var secureTokenStorage: SecureTokenStorage
         private set
 
     lateinit var tokenBrokerServer: LocalTokenBrokerServer
@@ -39,16 +42,19 @@ class DriveVueTvApp : Application(), SingletonImageLoader.Factory {
     lateinit var tokenRevocationManager: TokenRevocationManager
         private set
 
-    lateinit var database: DriveVueDatabase
+    override lateinit var database: DriveVueDatabase
         private set
 
-    lateinit var driveRepository: DriveRepository
+    override lateinit var driveRepository: DriveRepository
         private set
 
     lateinit var driveTokenProvider: DriveAccessTokenProvider
         private set
 
-    lateinit var metadataRepository: MetadataRepository
+    override lateinit var metadataRepository: MetadataRepository
+        private set
+
+    override lateinit var networkMonitor: NetworkMonitor
         private set
 
     val isTmdbConfigured: Boolean
@@ -56,6 +62,7 @@ class DriveVueTvApp : Application(), SingletonImageLoader.Factory {
 
     override fun onCreate() {
         super.onCreate()
+        networkMonitor = ConnectivityNetworkMonitor(this)
         keystoreManager = AndroidKeystoreManager()
         secureTokenStorage = EncryptedTokenStorage(this, keystoreManager)
         tokenBrokerServer = LocalTokenBrokerServer(secureTokenStorage)

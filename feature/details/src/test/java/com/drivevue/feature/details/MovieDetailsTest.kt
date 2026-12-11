@@ -145,6 +145,56 @@ class MovieDetailsTest {
         composeRule.onNodeWithTag("details_fix_match_btn").performClick()
         assertTrue(fixMatchOpened)
     }
+
+    @Test
+    fun offlineDetailsShowsOfflineNoticeAndDisablesFixMatch() {
+        var fixMatchOpened = false
+        val item = MovieCatalogItem(
+            driveFileId = "f1",
+            fileName = "Dune.2021.1080p.mkv",
+            mimeType = "video/x-matroska",
+            sizeBytes = 3_200_000_000L,
+            modifiedTimeEpochMs = 100L,
+            driveId = null,
+            title = "Dune",
+            originalTitle = null,
+            overview = "Cached offline synopsis.",
+            releaseYear = 2021,
+            runtimeMinutes = 155,
+            posterUrl = null,
+            backdropUrl = null,
+            voteAverage = 8.0,
+            popularity = 90.0,
+            genres = listOf("Sci-Fi"),
+            resolution = "1080p",
+            container = "MKV",
+            codecHint = "x265",
+            matchStatus = MatchStatus.MATCHED,
+            matchConfidence = 0.95,
+            isManualOverride = false
+        )
+
+        composeRule.setContent {
+            DriveVueTheme {
+                MovieDetailsScreen(
+                    state = MovieDetailsUiState(item = item, isLoading = false, isOnline = false),
+                    onPlayClick = { _, _ -> },
+                    onBackClick = {},
+                    onOpenFixMatch = { fixMatchOpened = true },
+                    onCloseFixMatch = {},
+                    onFixMatchQueryChange = {},
+                    onSearchCandidates = {},
+                    onSelectCandidate = {},
+                    onResetManualMatch = {},
+                    onClearProgress = {}
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("details_offline_notice").assertIsDisplayed()
+        composeRule.onNodeWithTag("details_fix_match_btn").performClick()
+        assertFalse(fixMatchOpened)
+    }
 }
 
 private class DetailsFakeDriveDao(
@@ -157,6 +207,7 @@ private class DetailsFakeDriveDao(
     override suspend fun getByDriveId(driveId: String): List<DriveFileEntity> = emptyList()
     override suspend fun count(): Int = flow.value.size
     override suspend fun upsertAll(files: List<DriveFileEntity>) { flow.value = files }
+    override suspend fun deleteByIds(fileIds: List<String>) { flow.value = flow.value.filterNot { it.fileId in fileIds } }
     override suspend fun clearAll() { flow.value = emptyList() }
     override fun observeSyncState(syncKey: String): Flow<SyncStateEntity?> = MutableStateFlow(null)
     override suspend fun getSyncState(syncKey: String): SyncStateEntity? = null
@@ -172,6 +223,7 @@ private class DetailsFakeWatchProgressDao : WatchProgressDao {
     override suspend fun getByFileId(driveFileId: String): WatchProgressEntity? = flow.value
     override suspend fun upsert(progress: WatchProgressEntity) { flow.value = progress }
     override suspend fun deleteByFileId(driveFileId: String) { flow.value = null }
+    override suspend fun pruneOrphanedProgress(): Int = 0
     override suspend fun clearAll() { flow.value = null }
 }
 
@@ -236,5 +288,6 @@ private class DetailsFakeMetadataRepo : MetadataRepository {
         NetworkResult.Error(404, "Not implemented")
     override suspend fun getMovie(driveFileId: String): MovieMetadata? = movieFlow.value
     override suspend fun searchCachedMovies(query: String): List<MovieMetadata> = listOfNotNull(movieFlow.value)
+    override suspend fun pruneOrphanedMetadata(): Int = 0
     override suspend fun clearMetadata() { movieFlow.value = null }
 }

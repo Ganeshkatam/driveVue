@@ -25,8 +25,8 @@ import com.drivevue.core.database.entity.WatchProgressEntity
         GenreEntity::class,
         WatchProgressEntity::class
     ],
-    version = 3,
-    exportSchema = false
+    version = 4,
+    exportSchema = true
 )
 @TypeConverters(DatabaseConverters::class)
 abstract class DriveVueDatabase : RoomDatabase() {
@@ -104,6 +104,13 @@ abstract class DriveVueDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `sync_state` ADD COLUMN `changesPageToken` TEXT")
+                db.execSQL("ALTER TABLE `sync_state` ADD COLUMN `lastIncrementalSyncAtEpochMs` INTEGER")
+            }
+        }
+
         @Volatile
         private var instance: DriveVueDatabase? = null
 
@@ -114,7 +121,7 @@ abstract class DriveVueDatabase : RoomDatabase() {
                     DriveVueDatabase::class.java,
                     DATABASE_NAME
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                     .build()
                     .also { instance = it }
             }

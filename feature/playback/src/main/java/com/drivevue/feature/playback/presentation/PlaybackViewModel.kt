@@ -6,6 +6,8 @@ import com.drivevue.core.database.dao.DriveFileDao
 import com.drivevue.core.metadata.parser.FilenameParser
 import com.drivevue.core.metadata.repository.MetadataRepository
 import com.drivevue.core.network.drive.DriveAccessTokenProvider
+import com.drivevue.core.network.util.FixedNetworkMonitor
+import com.drivevue.core.network.util.NetworkMonitor
 import com.drivevue.feature.playback.data.DriveMediaDataSourceFactory
 import com.drivevue.feature.playback.data.PlaybackErrorClassifier
 import com.drivevue.feature.playback.data.WatchProgressTracker
@@ -32,6 +34,7 @@ class PlaybackViewModel(
     private val watchProgressTracker: WatchProgressTracker,
     private val tokenProvider: DriveAccessTokenProvider,
     private val playbackEngine: PlaybackEngine,
+    private val networkMonitor: NetworkMonitor = FixedNetworkMonitor(true),
     private val filenameParser: FilenameParser = FilenameParser(),
     private val driveBaseUrl: String = "https://www.googleapis.com/drive/v3/",
     private val enableTimelinePolling: Boolean = true
@@ -110,6 +113,16 @@ class PlaybackViewModel(
                     resumedFromMs = resumePosition.takeIf { pos -> pos > 0L },
                     currentPositionMs = resumePosition
                 )
+            }
+
+            if (!networkMonitor.currentOnline()) {
+                _uiState.update {
+                    it.copy(
+                        isBuffering = false,
+                        error = PlaybackErrorClassifier.classifyOffline()
+                    )
+                }
+                return@launch
             }
 
             val token = tokenProvider.getAccessToken()
@@ -221,6 +234,16 @@ class PlaybackViewModel(
     }
 
     fun retryPlayback() {
+        if (!networkMonitor.currentOnline()) {
+            _uiState.update {
+                it.copy(
+                    isBuffering = false,
+                    error = PlaybackErrorClassifier.classifyOffline()
+                )
+            }
+            return
+        }
+
         val token = tokenProvider.getAccessToken()
         if (token.isNullOrBlank()) {
             _uiState.update {

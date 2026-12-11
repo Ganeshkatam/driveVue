@@ -9,6 +9,8 @@ import com.drivevue.core.metadata.model.MetadataSyncProgress
 import com.drivevue.core.metadata.model.MovieCatalogItem
 import com.drivevue.core.metadata.model.MovieCatalogMapper
 import com.drivevue.core.metadata.repository.MetadataRepository
+import com.drivevue.core.network.util.FixedNetworkMonitor
+import com.drivevue.core.network.util.NetworkMonitor
 import com.drivevue.feature.library.domain.model.DriveScanProgress
 import com.drivevue.feature.library.domain.repository.DriveRepository
 import kotlinx.coroutines.Job
@@ -17,6 +19,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -25,18 +28,28 @@ class HomeViewModel(
     private val driveFileDao: DriveFileDao,
     private val metadataRepository: MetadataRepository,
     private val watchProgressDao: WatchProgressDao,
+    private val networkMonitor: NetworkMonitor = FixedNetworkMonitor(true),
     private val staleThresholdMs: Long = 6L * 60L * 60L * 1000L,
     private val clockMs: () -> Long = { System.currentTimeMillis() }
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(HomeUiState())
+    private val _uiState = MutableStateFlow(HomeUiState(isOnline = networkMonitor.currentOnline()))
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
 
     private var syncJob: Job? = null
     private var initialCheckDone = false
 
     init {
+        observeConnectivity()
         observeCatalog()
+    }
+
+    private fun observeConnectivity() {
+        networkMonitor.isOnline
+            .onEach { online ->
+                _uiState.update { it.copy(isOnline = online) }
+            }
+            .launchIn(viewModelScope)
     }
 
     private fun observeCatalog() {
@@ -98,6 +111,15 @@ class HomeViewModel(
         if (initialCheckDone) return
         initialCheckDone = true
         viewModelScope.launch {
+            if (!networkMonitor.currentOnline()) {
+                _uiState.update {
+                    it.copy(
+                        isOnline = false,
+                        scanStatusMessage = "Offline mode — browsing cached library"
+                    )
+                }
+                return@launch
+            }
             val cachedFiles = driveFileDao.getAll()
             val lastCompleted = driveFileDao.getSyncState()?.lastCompletedAtEpochMs
             val isStale = lastCompleted == null || (clockMs() - lastCompleted) > staleThresholdMs
@@ -118,6 +140,15 @@ class HomeViewModel(
         discoverSharedDrivesExplicitly: Boolean = false,
         forceMetadataRefresh: Boolean = false
     ) {
+        if (!networkMonitor.currentOnline()) {
+            _uiState.update {
+                it.copy(
+                    isOnline = false,
+                    scanStatusMessage = "Offline — connect to Wi-Fi to rescan Google Drive"
+                )
+            }
+            return
+        }
         syncJob?.cancel()
         syncJob = viewModelScope.launch {
             _uiState.update {
@@ -193,6 +224,8 @@ class HomeViewModel(
             }
 
             if (scanCompleted) {
+                metadataRepository.pruneOrphanedMetadata()
+                watchProgressDao.pruneOrphanedProgress()
                 val files = driveFileDao.getAll()
                 if (files.isNotEmpty()) {
                     runMetadataSync(files, forceRefresh = forceMetadataRefresh)
@@ -202,6 +235,15 @@ class HomeViewModel(
     }
 
     fun retryMetadataSync(forceRefresh: Boolean = false) {
+        if (!networkMonitor.currentOnline()) {
+            _uiState.update {
+                it.copy(
+                    isOnline = false,
+                    metadataStatusMessage = "Offline — connect to Wi-Fi to refresh TMDB metadata"
+                )
+            }
+            return
+        }
         syncJob?.cancel()
         syncJob = viewModelScope.launch {
             val files = driveFileDao.getAll()

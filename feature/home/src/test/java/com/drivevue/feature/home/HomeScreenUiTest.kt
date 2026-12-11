@@ -120,4 +120,57 @@ class HomeScreenUiTest {
         composeRule.onNodeWithTag("nav_search_btn").performClick()
         assertTrue(searchClicked)
     }
+
+    @Test
+    fun showsOfflineModeBadgeAndBannerWhilePreservingCachedRows() {
+        val item = MovieCatalogItem(
+            driveFileId = "f1",
+            fileName = "Dune.2021.mkv",
+            mimeType = "video/x-matroska",
+            sizeBytes = 2_000_000_000L,
+            modifiedTimeEpochMs = 100L,
+            driveId = null,
+            title = "Dune",
+            originalTitle = null,
+            overview = "Cached offline synopsis",
+            releaseYear = 2021,
+            runtimeMinutes = 155,
+            posterUrl = null,
+            backdropUrl = null,
+            voteAverage = 8.0,
+            popularity = 90.0,
+            genres = listOf("Sci-Fi"),
+            resolution = "1080p",
+            container = "MKV",
+            codecHint = "x265",
+            matchStatus = MatchStatus.MATCHED,
+            matchConfidence = 0.96,
+            isManualOverride = false
+        )
+
+        composeRule.setContent {
+            DriveVueTheme {
+                HomeScreen(
+                    state = HomeUiState(
+                        allItems = listOf(item),
+                        heroItem = item,
+                        recentlyAdded = listOf(item),
+                        isOnline = false,
+                        hasCompletedInitialLoad = true
+                    ),
+                    onMovieClick = {},
+                    onPlayMovie = {},
+                    onSearchClick = {},
+                    onSettingsClick = {},
+                    onRescanClick = {},
+                    onRetryMetadataClick = {},
+                    onReconnectAccountClick = {}
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("offline_mode_badge").assertIsDisplayed()
+        composeRule.onNodeWithTag("home_offline_banner").assertIsDisplayed()
+        composeRule.onNodeWithTag("hero_banner").assertIsDisplayed()
+    }
 }

@@ -40,6 +40,7 @@ import com.drivevue.feature.playback.presentation.PlaybackViewModel
 import com.drivevue.feature.search.SearchScreen
 import com.drivevue.feature.search.SearchViewModel
 import com.drivevue.tv.navigation.TvDestination
+import com.drivevue.tv.sync.DriveSyncScheduler
 import com.drivevue.tv.ui.login.TvLoginScreen
 import com.drivevue.tv.ui.settings.TvSettingsScreen
 import com.drivevue.tv.ui.splash.TvSplashScreen
@@ -69,7 +70,8 @@ class MainActivity : ComponentActivity() {
                         driveRepository = app.driveRepository,
                         driveFileDao = app.database.driveFileDao(),
                         metadataRepository = app.metadataRepository,
-                        watchProgressDao = app.database.watchProgressDao()
+                        watchProgressDao = app.database.watchProgressDao(),
+                        networkMonitor = app.networkMonitor
                     ) as T
 
                     modelClass.isAssignableFrom(SearchViewModel::class.java) -> SearchViewModel(
@@ -134,6 +136,7 @@ class MainActivity : ComponentActivity() {
                                 TvSplashScreen(
                                     authState = authState,
                                     onAuthenticated = {
+                                        DriveSyncScheduler.schedulePeriodicSync(app)
                                         homeViewModel.syncIfNeeded()
                                         replaceRoot(TvDestination.Home)
                                     },
@@ -149,6 +152,7 @@ class MainActivity : ComponentActivity() {
                                     onRefreshCode = { authViewModel.refreshCode() },
                                     onDisconnect = {
                                         scope.launch {
+                                            DriveSyncScheduler.cancelScheduledSync(app)
                                             authViewModel.disconnect()
                                             app.driveRepository.clearLibrary()
                                             app.metadataRepository.clearMetadata()
@@ -156,6 +160,7 @@ class MainActivity : ComponentActivity() {
                                         }
                                     },
                                     onEnterLibrary = {
+                                        DriveSyncScheduler.schedulePeriodicSync(app)
                                         homeViewModel.refreshLibrary()
                                         replaceRoot(TvDestination.Home)
                                     }
@@ -203,7 +208,8 @@ class MainActivity : ComponentActivity() {
                                                 driveFileId = destination.driveFileId,
                                                 driveFileDao = app.database.driveFileDao(),
                                                 metadataRepository = app.metadataRepository,
-                                                watchProgressDao = app.database.watchProgressDao()
+                                                watchProgressDao = app.database.watchProgressDao(),
+                                                networkMonitor = app.networkMonitor
                                             ) as T
                                         }
                                     }
@@ -264,6 +270,7 @@ class MainActivity : ComponentActivity() {
                                     },
                                     onDisconnectConfirmed = {
                                         scope.launch {
+                                            DriveSyncScheduler.cancelScheduledSync(app)
                                             authViewModel.disconnect()
                                             app.driveRepository.clearLibrary()
                                             app.metadataRepository.clearMetadata()
@@ -297,7 +304,8 @@ class MainActivity : ComponentActivity() {
                                                 metadataRepository = app.metadataRepository,
                                                 watchProgressTracker = WatchProgressTracker(app.database.watchProgressDao()),
                                                 tokenProvider = app.driveTokenProvider,
-                                                playbackEngine = engine
+                                                playbackEngine = engine,
+                                                networkMonitor = app.networkMonitor
                                             ) as T
                                         }
                                     }

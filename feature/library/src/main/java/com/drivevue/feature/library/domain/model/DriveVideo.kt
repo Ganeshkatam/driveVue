@@ -65,3 +65,11 @@ sealed interface DriveScanProgress {
         val error: DriveError
     ) : DriveScanProgress
 }
+
+data class IncrementalSyncSummary(
+    val addedOrUpdatedCount: Int,
+    val removedCount: Int,
+    val totalLibraryCount: Int,
+    val usedFullScanFallback: Boolean,
+    val changesPageToken: String?
+)

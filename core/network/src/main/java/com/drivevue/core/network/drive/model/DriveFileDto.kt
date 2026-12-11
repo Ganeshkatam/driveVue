@@ -12,6 +12,7 @@ data class DriveFileDto(
     val md5Checksum: String? = null,
     val parents: List<String> = emptyList(),
     val driveId: String? = null,
+    val trashed: Boolean? = null,
     val capabilities: DriveCapabilitiesDto? = null
 )
 
@@ -23,6 +24,22 @@ data class DriveFileListDto(
     val files: List<DriveFileDto> = emptyList(),
     val nextPageToken: String? = null,
     val incompleteSearch: Boolean = false
+)
+
+data class DriveStartPageTokenDto(
+    val startPageToken: String? = null
+)
+
+data class DriveChangeDto(
+    val fileId: String? = null,
+    val removed: Boolean = false,
+    val file: DriveFileDto? = null
+)
+
+data class DriveChangeListDto(
+    val nextPageToken: String? = null,
+    val newStartPageToken: String? = null,
+    val changes: List<DriveChangeDto> = emptyList()
 )
 
 data class SharedDriveDto(

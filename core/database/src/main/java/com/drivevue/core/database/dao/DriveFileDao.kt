@@ -30,6 +30,9 @@ interface DriveFileDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertAll(files: List<DriveFileEntity>)
 
+    @Query("DELETE FROM drive_files WHERE fileId IN (:fileIds)")
+    suspend fun deleteByIds(fileIds: List<String>)
+
     @Query("DELETE FROM drive_files")
     suspend fun clearAll()
 
@@ -57,6 +60,26 @@ interface DriveFileDao {
         clearAll()
         if (files.isNotEmpty()) {
             upsertAll(files)
+        }
+        upsertSyncState(syncState)
+    }
+
+    /**
+     * Applies an incremental Google Drive changes delta inside a single Room transaction.
+     */
+    @Transaction
+    suspend fun applyIncrementalDelta(
+        upserts: List<DriveFileEntity>,
+        removedFileIds: List<String>,
+        syncState: SyncStateEntity
+    ) {
+        if (removedFileIds.isNotEmpty()) {
+            removedFileIds.chunked(500).forEach { batch ->
+                deleteByIds(batch)
+            }
+        }
+        if (upserts.isNotEmpty()) {
+            upsertAll(upserts)
         }
         upsertSyncState(syncState)
     }

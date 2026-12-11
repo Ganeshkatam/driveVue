@@ -16,6 +16,7 @@ import com.drivevue.core.metadata.model.MovieMetadata
 import com.drivevue.core.metadata.model.TmdbMovieCandidate
 import com.drivevue.core.metadata.repository.MetadataRepository
 import com.drivevue.core.ui.theme.DriveVueTheme
+import com.drivevue.core.network.util.FixedNetworkMonitor
 import com.drivevue.feature.playback.data.WatchProgressTracker
 import com.drivevue.feature.playback.domain.model.MediaTrackOption
 import com.drivevue.feature.playback.domain.model.PlaybackErrorCategory
@@ -137,6 +138,32 @@ class PlaybackViewModelAndUiTest {
 
         assertEquals(PlaybackErrorCategory.AUTH_EXPIRED, vm.uiState.value.error?.category)
         assertTrue(vm.uiState.value.error?.requiresReauth == true)
+        assertEquals(null, engine.preparedUri)
+    }
+
+    @Test
+    fun offlineDeviceSurfacesOfflineGuidanceBeforePrepare() = runTest(testDispatcher) {
+        val driveDao = PlaybackFakeDriveDao(
+            listOf(DriveFileEntity("f1", "Arrival.2016.mp4", "video/mp4"))
+        )
+        val engine = FakePlaybackEngine()
+
+        val vm = PlaybackViewModel(
+            driveFileId = "f1",
+            startFromBeginning = false,
+            driveFileDao = driveDao,
+            metadataRepository = PlaybackFakeMetadataRepo(),
+            watchProgressTracker = WatchProgressTracker(InMemoryWatchProgressDao()),
+            tokenProvider = { "valid_token" },
+            playbackEngine = engine,
+            networkMonitor = FixedNetworkMonitor(initialOnline = false),
+            enableTimelinePolling = false
+        )
+
+        advanceUntilIdle()
+
+        assertEquals(PlaybackErrorCategory.NETWORK_OR_SEEK_FAILURE, vm.uiState.value.error?.category)
+        assertTrue(vm.uiState.value.error?.title?.contains("Offline") == true)
         assertEquals(null, engine.preparedUri)
     }
 
@@ -329,6 +356,7 @@ private class PlaybackFakeDriveDao(initial: List<DriveFileEntity>) : DriveFileDa
     override suspend fun getByDriveId(driveId: String): List<DriveFileEntity> = emptyList()
     override suspend fun count(): Int = flow.value.size
     override suspend fun upsertAll(files: List<DriveFileEntity>) { flow.value = files }
+    override suspend fun deleteByIds(fileIds: List<String>) { flow.value = flow.value.filterNot { it.fileId in fileIds } }
     override suspend fun clearAll() { flow.value = emptyList() }
     override fun observeSyncState(syncKey: String): Flow<SyncStateEntity?> = MutableStateFlow(null)
     override suspend fun getSyncState(syncKey: String): SyncStateEntity? = null
@@ -349,5 +377,6 @@ private class PlaybackFakeMetadataRepo(private val movie: MovieMetadata? = null)
         NetworkResult.Error(404, "Not found")
     override suspend fun getMovie(driveFileId: String): MovieMetadata? = movie
     override suspend fun searchCachedMovies(query: String): List<MovieMetadata> = listOfNotNull(movie)
+    override suspend fun pruneOrphanedMetadata(): Int = 0
     override suspend fun clearMetadata() {}
 }

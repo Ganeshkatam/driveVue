@@ -223,6 +223,11 @@ fun TvSettingsScreen(
                         TvMetaBadge(text = "${homeState.matchedCount} TMDB Matched")
                         TvMetaBadge(text = "${homeState.sharedDriveCount} Shared Drives")
                         TvMetaBadge(
+                            text = if (homeState.isOnline) "Online" else "Offline Mode",
+                            containerColor = if (homeState.isOnline) Color(0xCC162B1D) else Color(0xCC3B2A0C),
+                            contentColor = if (homeState.isOnline) DriveVueGreen else DriveVueAmber
+                        )
+                        TvMetaBadge(
                             text = if (isTmdbConfigured) "TMDB Configured" else "TMDB Key Not Set",
                             containerColor = if (isTmdbConfigured) Color(0xCC162B1D) else Color(0xCC3B2A0C),
                             contentColor = if (isTmdbConfigured) DriveVueGreen else DriveVueAmber
@@ -260,7 +265,7 @@ fun TvSettingsScreen(
                             icon = Icons.Default.Refresh,
                             style = TvButtonStyle.PRIMARY,
                             onClick = onRescanMyDrive,
-                            enabled = !homeState.isScanningDrive,
+                            enabled = !homeState.isScanningDrive && homeState.isOnline,
                             modifier = Modifier
                                 .focusRequester(primaryFocus)
                                 .testTag("settings_rescan_btn")
@@ -268,12 +273,12 @@ fun TvSettingsScreen(
                         TvActionButton(
                             text = "Scan Shared Drives",
                             onClick = onScanSharedDrives,
-                            enabled = !homeState.isScanningDrive
+                            enabled = !homeState.isScanningDrive && homeState.isOnline
                         )
                         TvActionButton(
                             text = "Refresh TMDB Metadata",
                             onClick = onRefreshAllMetadata,
-                            enabled = !homeState.isBusy && homeState.allItems.isNotEmpty()
+                            enabled = !homeState.isBusy && homeState.isOnline && homeState.allItems.isNotEmpty()
                         )
                     }
                 }

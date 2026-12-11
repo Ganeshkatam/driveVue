@@ -285,6 +285,10 @@ class MetadataRepositoryImpl @Inject constructor(
         return entities.map { it.toDomain(genreMap) }
     }
 
+    override suspend fun pruneOrphanedMetadata(): Int {
+        return movieDao.pruneOrphanedMovies()
+    }
+
     override suspend fun clearMetadata() {
         movieDao.clearMovies()
         movieDao.clearGenres()

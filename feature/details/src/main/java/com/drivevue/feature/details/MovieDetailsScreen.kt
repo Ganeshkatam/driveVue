@@ -362,6 +362,16 @@ fun MovieDetailsScreen(
                                 }
                             }
 
+                            if (!state.isOnline) {
+                                Text(
+                                    text = "Offline Mode — Connect to Wi-Fi to stream from Google Drive or search TMDB.",
+                                    color = DriveVueAmber,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    modifier = Modifier.testTag("details_offline_notice")
+                                )
+                            }
+
                             Spacer(modifier = Modifier.height(6.dp))
 
                             FlowRow(
@@ -396,6 +406,7 @@ fun MovieDetailsScreen(
                                     text = "Fix Match",
                                     icon = Icons.Default.Edit,
                                     onClick = onOpenFixMatch,
+                                    enabled = state.isOnline,
                                     modifier = Modifier.testTag("details_fix_match_btn")
                                 )
                             }

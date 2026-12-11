@@ -124,6 +124,12 @@ fun HomeScreen(
                     contentPadding = PaddingValues(bottom = 36.dp),
                     verticalArrangement = Arrangement.spacedBy(26.dp)
                 ) {
+                    if (!state.isOnline) {
+                        item(key = "offline_banner") {
+                            OfflineModeBanner()
+                        }
+                    }
+
                     if (state.requiresReauth || state.driveError != null || state.metadataError != null) {
                         item(key = "error_banner") {
                             HomeWarningBanner(
@@ -241,7 +247,15 @@ private fun HomeTopBar(
                 letterSpacing = 1.5.sp
             )
 
-            if (state.isBusy) {
+            if (!state.isOnline) {
+                Spacer(modifier = Modifier.width(16.dp))
+                TvMetaBadge(
+                    text = "Offline Mode",
+                    containerColor = Color(0xCC3B2A0C),
+                    contentColor = DriveVueAmber,
+                    modifier = Modifier.testTag("offline_mode_badge")
+                )
+            } else if (state.isBusy) {
                 Spacer(modifier = Modifier.width(20.dp))
                 Row(
                     modifier = Modifier
@@ -286,7 +300,7 @@ private fun HomeTopBar(
                 text = if (state.isScanningDrive) "Scanning..." else "Rescan",
                 icon = Icons.Default.Refresh,
                 onClick = onRescanClick,
-                enabled = !state.isScanningDrive,
+                enabled = !state.isScanningDrive && state.isOnline,
                 modifier = Modifier.testTag("nav_rescan_btn")
             )
             TvActionButton(
@@ -600,6 +614,36 @@ private fun EmptyLibraryGuidance(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun OfflineModeBanner() {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 48.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .background(Color(0xFF1F2330))
+            .border(1.dp, DriveVueAmber.copy(alpha = 0.5f), RoundedCornerShape(10.dp))
+            .padding(horizontal = 18.dp, vertical = 12.dp)
+            .testTag("home_offline_banner"),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Icon(
+            imageVector = Icons.Default.CloudOff,
+            contentDescription = null,
+            tint = DriveVueAmber,
+            modifier = Modifier.size(20.dp)
+        )
+        Text(
+            text = "Offline Mode — Browsing your cached library & watch progress. Connect to Wi-Fi to rescan Drive or stream video.",
+            color = DriveVueTextPrimary,
+            fontSize = 13.sp,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 

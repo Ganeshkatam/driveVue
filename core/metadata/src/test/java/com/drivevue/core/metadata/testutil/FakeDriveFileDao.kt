@@ -28,6 +28,11 @@ class FakeDriveFileDao(
         filesFlow.value = this.files.values.toList()
     }
 
+    override suspend fun deleteByIds(fileIds: List<String>) {
+        fileIds.forEach { files.remove(it) }
+        filesFlow.value = files.values.toList()
+    }
+
     override suspend fun clearAll() {
         files.clear()
         filesFlow.value = emptyList()

@@ -33,5 +33,6 @@ interface MetadataRepository {
 
     suspend fun getMovie(driveFileId: String): MovieMetadata?
     suspend fun searchCachedMovies(query: String): List<MovieMetadata>
+    suspend fun pruneOrphanedMetadata(): Int
     suspend fun clearMetadata()
 }

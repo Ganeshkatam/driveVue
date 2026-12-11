@@ -6,6 +6,7 @@ import com.drivevue.core.metadata.model.TmdbMovieCandidate
 data class MovieDetailsUiState(
     val item: MovieCatalogItem? = null,
     val isLoading: Boolean = true,
+    val isOnline: Boolean = true,
     val isFixMatchOpen: Boolean = false,
     val fixMatchQuery: String = "",
     val isSearchingCandidates: Boolean = false,

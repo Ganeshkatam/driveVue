@@ -14,6 +14,7 @@ import com.drivevue.core.metadata.model.TmdbMovieCandidate
 import com.drivevue.core.metadata.repository.MetadataRepository
 import com.drivevue.feature.library.domain.model.DriveScanProgress
 import com.drivevue.feature.library.domain.model.DriveVideo
+import com.drivevue.feature.library.domain.model.IncrementalSyncSummary
 import com.drivevue.feature.library.domain.repository.DriveRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -192,6 +193,10 @@ private class TestDriveFileDao(
         files.forEach { map[it.fileId] = it }
         flow.value = map.values.toList()
     }
+    override suspend fun deleteByIds(fileIds: List<String>) {
+        fileIds.forEach { map.remove(it) }
+        flow.value = map.values.toList()
+    }
     override suspend fun clearAll() {
         map.clear()
         flow.value = emptyList()
@@ -224,6 +229,7 @@ private class TestWatchProgressDao(
         map.remove(driveFileId)
         flow.value = map.values.toList()
     }
+    override suspend fun pruneOrphanedProgress(): Int = 0
     override suspend fun clearAll() {
         map.clear()
         flow.value = emptyList()
@@ -264,6 +270,8 @@ private class TestDriveRepository(
     }
     override suspend fun syncLibrary(discoverSharedDrivesExplicitly: Boolean): NetworkResult<List<DriveVideo>> =
         NetworkResult.Success(emptyList())
+    override suspend fun syncIncremental(): NetworkResult<IncrementalSyncSummary> =
+        NetworkResult.Success(IncrementalSyncSummary(0, 0, dao.count(), false, null))
     override suspend fun getVideoById(fileId: String): DriveVideo? = null
     override suspend fun getVideosByDriveId(driveId: String): List<DriveVideo> = emptyList()
     override suspend fun clearLibrary() = dao.clearLibraryAndSyncState()
@@ -292,5 +300,6 @@ private class TestMetadataRepository(
     override suspend fun getMovie(driveFileId: String): MovieMetadata? =
         flow.value.firstOrNull { it.driveFileId == driveFileId }
     override suspend fun searchCachedMovies(query: String): List<MovieMetadata> = flow.value
+    override suspend fun pruneOrphanedMetadata(): Int = 0
     override suspend fun clearMetadata() { flow.value = emptyList() }
 }

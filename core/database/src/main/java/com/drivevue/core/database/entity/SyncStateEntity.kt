@@ -12,7 +12,9 @@ data class SyncStateEntity(
     val lastCompletedAtEpochMs: Long? = null,
     val syncedFileCount: Int = 0,
     val sharedDriveCount: Int = 0,
-    val lastErrorMessage: String? = null
+    val lastErrorMessage: String? = null,
+    val changesPageToken: String? = null,
+    val lastIncrementalSyncAtEpochMs: Long? = null
 ) {
     companion object {
         const val LIBRARY_SYNC_KEY = "drive_video_library"

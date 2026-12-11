@@ -1,11 +1,13 @@
 package com.drivevue.feature.library.data.scanner
 
 import com.drivevue.core.common.model.DriveError
+import com.drivevue.core.common.model.NetworkResult
 import com.drivevue.core.network.drive.DriveAccessTokenProvider
 import com.drivevue.core.network.drive.DriveApiException
 import com.drivevue.core.network.drive.DriveApiService
 import com.drivevue.core.network.drive.DriveErrorHandler
 import com.drivevue.core.network.drive.RetryPolicy
+import com.drivevue.core.network.drive.model.DriveChangeDto
 import com.drivevue.core.network.drive.model.DriveFileDto
 import com.drivevue.core.network.drive.model.SharedDriveDto
 import com.drivevue.feature.library.data.mapper.DriveFileMapper
@@ -256,6 +258,119 @@ class DriveScanner @Inject constructor(
 
         return drives.values.toList()
     }
+
+    suspend fun fetchStartPageToken(): NetworkResult<String> {
+        val token = tokenProvider.getAccessToken()?.takeIf { it.isNotBlank() }
+            ?: return errorResult(
+                errorHandler.handleAndClassify(IOException("Google Drive authorization unavailable"))
+            )
+
+        return try {
+            val response = retryPolicy.execute {
+                driveApiService.getStartPageToken()
+            }
+            val startToken = response.startPageToken?.trim()?.takeIf { it.isNotEmpty() }
+            if (startToken != null) {
+                NetworkResult.Success(startToken)
+            } else {
+                NetworkResult.Error(-1, "Google Drive returned empty startPageToken")
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (apiException: DriveApiException) {
+            errorResult(apiException.error, apiException.httpStatusCode)
+        } catch (throwable: Throwable) {
+            errorResult(errorHandler.handleAndClassify(throwable))
+        }
+    }
+
+    suspend fun scanIncrementalChanges(startPageToken: String): NetworkResult<IncrementalChangesResult> {
+        val token = tokenProvider.getAccessToken()?.takeIf { it.isNotBlank() }
+            ?: return errorResult(
+                errorHandler.handleAndClassify(IOException("Google Drive authorization unavailable"))
+            )
+
+        return try {
+            var pageToken: String? = startPageToken
+            var newestStartPageToken: String? = null
+            val seenTokens = mutableSetOf<String>()
+            val upsertsById = LinkedHashMap<String, DriveVideo>()
+            val removedIds = LinkedHashSet<String>()
+
+            while (pageToken != null) {
+                currentCoroutineContext().ensureActive()
+
+                val response = retryPolicy.execute {
+                    driveApiService.listChanges(pageToken = pageToken!!)
+                }
+
+                currentCoroutineContext().ensureActive()
+
+                val rawChanges: List<DriveChangeDto>? = response.changes
+                for (change in rawChanges.orEmpty()) {
+                    val fileId = (change.fileId ?: change.file?.id)?.trim()?.takeIf { it.isNotEmpty() }
+                    val fileDto = change.file
+                    if (change.removed || fileDto == null || fileDto.trashed == true) {
+                        if (fileId != null) {
+                            upsertsById.remove(fileId)
+                            removedIds.add(fileId)
+                        }
+                    } else {
+                        val mapped = mapper.toDomain(fileDto)
+                        if (mapped != null) {
+                            removedIds.remove(mapped.id)
+                            upsertsById[mapped.id] = mapped
+                        } else if (fileId != null) {
+                            upsertsById.remove(fileId)
+                            removedIds.add(fileId)
+                        }
+                    }
+                }
+
+                response.newStartPageToken?.trim()?.takeIf { it.isNotEmpty() }?.let {
+                    newestStartPageToken = it
+                }
+
+                val nextToken = response.nextPageToken?.trim()?.takeIf { it.isNotEmpty() }
+                if (nextToken == null || nextToken == pageToken || !seenTokens.add(nextToken)) {
+                    pageToken = null
+                } else {
+                    pageToken = nextToken
+                }
+            }
+
+            NetworkResult.Success(
+                IncrementalChangesResult(
+                    upserts = upsertsById.values.toList(),
+                    removedFileIds = removedIds.toList(),
+                    newStartPageToken = newestStartPageToken ?: startPageToken
+                )
+            )
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (apiException: DriveApiException) {
+            errorResult(apiException.error, apiException.httpStatusCode)
+        } catch (throwable: Throwable) {
+            errorResult(errorHandler.handleAndClassify(throwable))
+        }
+    }
+
+    private fun errorResult(error: DriveError, httpCode: Int? = null): NetworkResult.Error {
+        val code = httpCode ?: when (error) {
+            is DriveError.Unauthorized -> 401
+            is DriveError.Forbidden, is DriveError.QuotaExceeded -> 403
+            is DriveError.RateLimited -> 429
+            is DriveError.ServerError -> error.code
+            else -> -1
+        }
+        return NetworkResult.Error(code = code, message = error.message, driveError = error)
+    }
+
+    data class IncrementalChangesResult(
+        val upserts: List<DriveVideo>,
+        val removedFileIds: List<String>,
+        val newStartPageToken: String
+    )
 
     companion object {
         const val CORPORA_ALL_DRIVES = "allDrives"

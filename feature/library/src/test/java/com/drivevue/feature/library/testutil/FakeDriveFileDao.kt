@@ -43,6 +43,13 @@ class FakeDriveFileDao : DriveFileDao {
         }
     }
 
+    override suspend fun deleteByIds(fileIds: List<String>) {
+        mutex.withLock {
+            fileIds.forEach { filesMap.remove(it) }
+            filesFlow.value = filesMap.values.toList()
+        }
+    }
+
     override suspend fun clearAll() {
         mutex.withLock {
             filesMap.clear()

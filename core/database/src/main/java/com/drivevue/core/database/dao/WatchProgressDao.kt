@@ -28,6 +28,9 @@ interface WatchProgressDao {
     @Query("DELETE FROM watch_progress WHERE driveFileId = :driveFileId")
     suspend fun deleteByFileId(driveFileId: String)
 
+    @Query("DELETE FROM watch_progress WHERE driveFileId NOT IN (SELECT fileId FROM drive_files)")
+    suspend fun pruneOrphanedProgress(): Int
+
     @Query("DELETE FROM watch_progress")
     suspend fun clearAll()
 }

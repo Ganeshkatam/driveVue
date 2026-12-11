@@ -47,6 +47,8 @@ class FakeMovieDao : MovieDao {
         moviesFlow.value = movies.values.toList()
     }
 
+    override suspend fun pruneOrphanedMovies(): Int = 0
+
     override suspend fun clearMovies() {
         movies.clear()
         moviesFlow.value = emptyList()

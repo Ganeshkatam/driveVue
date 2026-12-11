@@ -8,6 +8,7 @@ import com.drivevue.feature.library.data.mapper.DriveFileMapper
 import com.drivevue.feature.library.data.scanner.DriveScanner
 import com.drivevue.feature.library.domain.model.DriveScanProgress
 import com.drivevue.feature.library.domain.model.DriveVideo
+import com.drivevue.feature.library.domain.model.IncrementalSyncSummary
 import com.drivevue.feature.library.domain.repository.DriveRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
@@ -136,6 +137,95 @@ class DriveRepositoryImpl @Inject constructor(
             code = -1,
             message = "Drive scan terminated without producing a result"
         )
+    }
+
+    override suspend fun syncIncremental(): NetworkResult<IncrementalSyncSummary> {
+        val previousSync = driveFileDao.getSyncState()
+        val existingCount = driveFileDao.count()
+        val existingToken = previousSync?.changesPageToken?.trim()?.takeIf { it.isNotEmpty() }
+
+        if (existingToken == null || existingCount == 0) {
+            val startTokenResult = driveScanner.fetchStartPageToken()
+            if (startTokenResult is NetworkResult.Error && startTokenResult.driveError is DriveError.Unauthorized) {
+                return startTokenResult
+            }
+            val capturedStartToken = startTokenResult.getOrNull()
+
+            return when (val fullResult = syncLibrary(discoverSharedDrivesExplicitly = false)) {
+                is NetworkResult.Success -> {
+                    val completedState = driveFileDao.getSyncState()
+                    if (completedState != null && capturedStartToken != null) {
+                        driveFileDao.upsertSyncState(
+                            completedState.copy(
+                                changesPageToken = capturedStartToken,
+                                lastIncrementalSyncAtEpochMs = completedState.lastCompletedAtEpochMs
+                            )
+                        )
+                    }
+                    NetworkResult.Success(
+                        IncrementalSyncSummary(
+                            addedOrUpdatedCount = fullResult.data.size,
+                            removedCount = 0,
+                            totalLibraryCount = fullResult.data.size,
+                            usedFullScanFallback = true,
+                            changesPageToken = capturedStartToken
+                        )
+                    )
+                }
+                is NetworkResult.Error -> fullResult
+                is NetworkResult.Failure -> fullResult
+            }
+        }
+
+        val syncStartedAtMs = System.currentTimeMillis()
+        return when (val deltaResult = driveScanner.scanIncrementalChanges(existingToken)) {
+            is NetworkResult.Success -> {
+                val delta = deltaResult.data
+                val completedAtMs = System.currentTimeMillis()
+                val upsertEntities = delta.upserts.map { video ->
+                    mapper.toEntity(video, syncedAtEpochMs = completedAtMs)
+                }
+                val preliminaryState = SyncStateEntity(
+                    syncKey = SyncStateEntity.LIBRARY_SYNC_KEY,
+                    status = SyncStateEntity.STATUS_COMPLETED,
+                    lastStartedAtEpochMs = syncStartedAtMs,
+                    lastCompletedAtEpochMs = completedAtMs,
+                    syncedFileCount = existingCount,
+                    sharedDriveCount = previousSync.sharedDriveCount,
+                    lastErrorMessage = null,
+                    changesPageToken = delta.newStartPageToken,
+                    lastIncrementalSyncAtEpochMs = completedAtMs
+                )
+                driveFileDao.applyIncrementalDelta(
+                    upserts = upsertEntities,
+                    removedFileIds = delta.removedFileIds,
+                    syncState = preliminaryState
+                )
+                val finalCount = driveFileDao.count()
+                driveFileDao.upsertSyncState(preliminaryState.copy(syncedFileCount = finalCount))
+
+                NetworkResult.Success(
+                    IncrementalSyncSummary(
+                        addedOrUpdatedCount = upsertEntities.size,
+                        removedCount = delta.removedFileIds.size,
+                        totalLibraryCount = finalCount,
+                        usedFullScanFallback = false,
+                        changesPageToken = delta.newStartPageToken
+                    )
+                )
+            }
+            is NetworkResult.Error -> {
+                driveFileDao.upsertSyncState(
+                    previousSync.copy(
+                        status = SyncStateEntity.STATUS_FAILED,
+                        lastStartedAtEpochMs = syncStartedAtMs,
+                        lastErrorMessage = deltaResult.message
+                    )
+                )
+                deltaResult
+            }
+            is NetworkResult.Failure -> deltaResult
+        }
     }
 
     override suspend fun getVideoById(fileId: String): DriveVideo? {

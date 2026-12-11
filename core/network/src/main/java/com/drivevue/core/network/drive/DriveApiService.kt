@@ -1,6 +1,8 @@
 package com.drivevue.core.network.drive
 
+import com.drivevue.core.network.drive.model.DriveChangeListDto
 import com.drivevue.core.network.drive.model.DriveFileListDto
+import com.drivevue.core.network.drive.model.DriveStartPageTokenDto
 import com.drivevue.core.network.drive.model.SharedDriveListDto
 import retrofit2.http.GET
 import retrofit2.http.Query
@@ -48,4 +50,33 @@ interface DriveApiService {
         @Query("fields")
         fields: String = "nextPageToken,drives(id,name)"
     ): SharedDriveListDto
+
+    @GET("changes/startPageToken")
+    suspend fun getStartPageToken(
+        @Query("supportsAllDrives") supportsAllDrives: Boolean = true
+    ): DriveStartPageTokenDto
+
+    @GET("changes")
+    suspend fun listChanges(
+        @Query("pageToken") pageToken: String,
+
+        @Query("pageSize") pageSize: Int = 1000,
+
+        @Query("spaces") spaces: String = "drive",
+
+        @Query("includeItemsFromAllDrives")
+        includeItemsFromAllDrives: Boolean = true,
+
+        @Query("supportsAllDrives")
+        supportsAllDrives: Boolean = true,
+
+        @Query("includeRemoved")
+        includeRemoved: Boolean = true,
+
+        @Query("fields")
+        fields: String =
+            "nextPageToken,newStartPageToken," +
+            "changes(fileId,removed,file(id,name,mimeType,size,modifiedTime," +
+            "createdTime,thumbnailLink,webViewLink,md5Checksum,parents,driveId,trashed,capabilities(canDownload)))"
+    ): DriveChangeListDto
 }

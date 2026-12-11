@@ -150,6 +150,7 @@ private class SearchFakeDriveDao(initial: List<DriveFileEntity>) : DriveFileDao 
     override suspend fun getByDriveId(driveId: String): List<DriveFileEntity> = emptyList()
     override suspend fun count(): Int = flow.value.size
     override suspend fun upsertAll(files: List<DriveFileEntity>) {}
+    override suspend fun deleteByIds(fileIds: List<String>) {}
     override suspend fun clearAll() {}
     override fun observeSyncState(syncKey: String): Flow<SyncStateEntity?> = MutableStateFlow(null)
     override suspend fun getSyncState(syncKey: String): SyncStateEntity? = null
@@ -164,6 +165,7 @@ private class SearchFakeWatchDao : WatchProgressDao {
     override suspend fun getByFileId(driveFileId: String): WatchProgressEntity? = null
     override suspend fun upsert(progress: WatchProgressEntity) {}
     override suspend fun deleteByFileId(driveFileId: String) {}
+    override suspend fun pruneOrphanedProgress(): Int = 0
     override suspend fun clearAll() {}
 }
 
@@ -181,5 +183,6 @@ private class SearchFakeMetadataRepo(initial: List<MovieMetadata>) : MetadataRep
         NetworkResult.Error(404, "Not found")
     override suspend fun getMovie(driveFileId: String): MovieMetadata? = null
     override suspend fun searchCachedMovies(query: String): List<MovieMetadata> = flow.value
+    override suspend fun pruneOrphanedMetadata(): Int = 0
     override suspend fun clearMetadata() {}
 }

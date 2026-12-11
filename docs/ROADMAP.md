@@ -70,16 +70,16 @@ This roadmap is synchronized with the **DriveVue — User Journey & Architecture
 
 ---
 
-## Phase 6 — Local Database Synchronization & Offline Support *(Next)*
+## Phase 6 — Local Database Synchronization & Offline Support
 
-- [ ] Expand Room schema (`movies`, `watch_progress`, `genres` alongside `drive_files` and `sync_state`).
-- [ ] Implement WorkManager background incremental Drive synchronization.
-- [ ] Ensure full offline browsing of cached metadata and watch history.
-- [ ] Add Room schema migration tests.
+- [x] Expand Room schema (`movies`, `watch_progress`, `genres` alongside `drive_files` and `sync_state`).
+- [x] Implement WorkManager background incremental Drive synchronization.
+- [x] Ensure full offline browsing of cached metadata and watch history.
+- [x] Add Room schema migration tests.
 
 ---
 
-## Phase 7 — Amazon Fire TV Compatibility
+## Phase 7 — Amazon Fire TV Compatibility *(Next)*
 
 - [ ] Ensure TV target (`:app-tv`) has zero mandatory Google Play Services runtime dependencies.
 - [ ] Validate Fire OS D-pad remote key mapping, hardware media decoders, and companion pairing on Fire TV.

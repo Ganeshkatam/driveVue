@@ -39,6 +39,9 @@ interface MovieDao {
     @Query("DELETE FROM movies WHERE driveFileId = :driveFileId")
     suspend fun deleteByFileId(driveFileId: String)
 
+    @Query("DELETE FROM movies WHERE driveFileId NOT IN (SELECT fileId FROM drive_files)")
+    suspend fun pruneOrphanedMovies(): Int
+
     @Query("DELETE FROM movies")
     suspend fun clearMovies()
 
