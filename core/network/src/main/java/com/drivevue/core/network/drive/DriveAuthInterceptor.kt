@@ -20,6 +20,7 @@ class DriveAuthInterceptor(
         val url = request.url
 
         if (
+            !url.isHttps ||
             url.host != "www.googleapis.com" ||
             !url.encodedPath.startsWith("/drive/v3/")
         ) {

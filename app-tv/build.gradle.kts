@@ -20,6 +20,32 @@ val tmdbApiToken = (
         ?: ""
     ).trim()
 
+val releaseKeystorePath = (
+    localProps.getProperty("DRIVEVUE_KEYSTORE_PATH")
+        ?: System.getenv("DRIVEVUE_KEYSTORE_PATH")
+        ?: ""
+    ).trim()
+val releaseKeystorePassword = (
+    localProps.getProperty("DRIVEVUE_KEYSTORE_PASSWORD")
+        ?: System.getenv("DRIVEVUE_KEYSTORE_PASSWORD")
+        ?: ""
+    ).trim()
+val releaseKeyAlias = (
+    localProps.getProperty("DRIVEVUE_KEY_ALIAS")
+        ?: System.getenv("DRIVEVUE_KEY_ALIAS")
+        ?: ""
+    ).trim()
+val releaseKeyPassword = (
+    localProps.getProperty("DRIVEVUE_KEY_PASSWORD")
+        ?: System.getenv("DRIVEVUE_KEY_PASSWORD")
+        ?: ""
+    ).trim()
+val hasReleaseSigning = releaseKeystorePath.isNotEmpty() &&
+    rootProject.file(releaseKeystorePath).exists() &&
+    releaseKeystorePassword.isNotEmpty() &&
+    releaseKeyAlias.isNotEmpty() &&
+    releaseKeyPassword.isNotEmpty()
+
 android {
     namespace = "com.drivevue.tv"
     compileSdk = 34
@@ -36,9 +62,24 @@ android {
         buildConfigField("String", "TMDB_API_TOKEN", "\"${tmdbApiToken.replace("\"", "\\\"")}\"")
     }
 
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = rootProject.file(releaseKeystorePath)
+                storePassword = releaseKeystorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }

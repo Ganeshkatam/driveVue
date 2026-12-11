@@ -23,7 +23,7 @@ class TmdbAuthInterceptor(
         val request = chain.request()
         val url = request.url
 
-        if (url.host != TMDB_HOST || !url.encodedPath.startsWith(TMDB_PATH_PREFIX)) {
+        if (!url.isHttps || url.host != TMDB_HOST || !url.encodedPath.startsWith(TMDB_PATH_PREFIX)) {
             return chain.proceed(request)
         }
 

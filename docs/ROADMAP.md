@@ -24,7 +24,7 @@ This roadmap is synchronized with the **DriveVue — User Journey & Architecture
 - [x] Build Compose TV QR/PIN pairing screen with D-pad focus states (`:app-tv`) and Companion OAuth/pairing UI (`:app-companion`).
 - [x] Verify Phase 1 unit & integration tests (`AesGcmCipherTest`, `PairingSessionTest`, `ReplayProtectionManagerTest`, `LocalTokenBrokerIntegrationTest`, `TokenRevocationManagerTest`).
 - [x] Implement real Google OAuth 2.0 + PKCE (`S256`) browser flow via Chrome Custom Tabs on `:app-companion` (with build-time `GOOGLE_OAUTH_CLIENT_ID` support in `local.properties`).
-- [ ] Add Hilt dependency injection modules and CI workflow (formatting, lint, unit tests).
+- [x] Add release CI workflow (`.github/workflows/ci.yml`); Hilt DI remains optional/deferred (manual App container wiring active).
 
 ---
 
@@ -79,7 +79,7 @@ This roadmap is synchronized with the **DriveVue — User Journey & Architecture
 
 ---
 
-## Phase 7 — Amazon Fire TV Compatibility *(Next)*
+## Phase 7 — Amazon Fire TV Compatibility *(Deferred for future versions)*
 
 - [ ] Ensure TV target (`:app-tv`) has zero mandatory Google Play Services runtime dependencies.
 - [ ] Validate Fire OS D-pad remote key mapping, hardware media decoders, and companion pairing on Fire TV.
@@ -87,9 +87,9 @@ This roadmap is synchronized with the **DriveVue — User Journey & Architecture
 
 ---
 
-## Phase 8 — Testing, Security Audit & Release
+## Phase 8 — Testing, Security Audit & Release *(Next)*
 
-- [ ] Run end-to-end playback stress tests, large-library pagination tests (1,000+ items), and network interruption tests.
-- [ ] Run memory and performance profiling on TV hardware.
-- [ ] Complete privacy policy, Google OAuth verification (`drive.readonly`), and release signing via protected CI secrets.
-- [ ] Build release APK/AAB for Google Play TV and Amazon Appstore submission.
+- [x] Run end-to-end playback stress tests, large-library pagination tests (1,000+ items), and network interruption tests (automated JVM/`MockWebServer` suite; physical TV E2E playback pending hardware).
+- [ ] Run memory and performance profiling on physical Android TV hardware.
+- [x] Complete privacy policy (`docs/PRIVACY_POLICY.md`), Google OAuth verification checklist (`docs/OAUTH_VERIFICATION_AND_RELEASE.md`), CI workflow (`.github/workflows/ci.yml`), and protected release signing configuration.
+- [x] Verify R8-minified release APK builds (`:app-tv:assembleRelease`, `:app-companion:assembleRelease`) and Android Lint (`lintDebug`); signed Play Console upload pending upload keystore & hardware smoke test.

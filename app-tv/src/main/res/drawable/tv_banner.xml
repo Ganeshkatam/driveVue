@@ -1,0 +1,43 @@
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <size
+                android:width="320dp"
+                android:height="180dp" />
+            <gradient
+                android:angle="135"
+                android:endColor="#171B26"
+                android:startColor="#0A0B0F" />
+        </shape>
+    </item>
+    <item
+        android:width="8dp"
+        android:height="92dp"
+        android:gravity="center_vertical|start"
+        android:left="36dp">
+        <shape android:shape="rectangle">
+            <corners android:radius="4dp" />
+            <solid android:color="#E50914" />
+        </shape>
+    </item>
+    <item
+        android:gravity="center_vertical|start"
+        android:left="64dp">
+        <vector
+            android:width="196dp"
+            android:height="64dp"
+            android:viewportWidth="196"
+            android:viewportHeight="64">
+            <!-- Play triangle emblem + stylized minimalist wordmark bars -->
+            <path
+                android:fillColor="#E50914"
+                android:pathData="M0,12 L28,32 L0,52 Z" />
+            <path
+                android:fillColor="#FFFFFF"
+                android:pathData="M42,20 L152,20 L152,29 L42,29 Z" />
+            <path
+                android:fillColor="#8F96A8"
+                android:pathData="M42,36 L118,36 L118,43 L42,43 Z" />
+        </vector>
+    </item>
+</layer-list>

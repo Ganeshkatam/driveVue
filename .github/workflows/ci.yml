@@ -1,0 +1,37 @@
+name: DriveVue CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    name: Build, Unit Tests & Lint
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Grant Gradle Wrapper execute permission
+        run: chmod +x gradlew
+
+      - name: Run all unit and Robolectric Compose UI tests
+        run: ./gradlew testDebugUnitTest --no-daemon
+
+      - name: Run Android Lint on TV and Companion apps
+        run: ./gradlew :app-tv:lintDebug :app-companion:lintDebug --no-daemon
+
+      - name: Build unsigned release APKs (R8 minification verification)
+        run: ./gradlew :app-tv:assembleRelease :app-companion:assembleRelease --no-daemon
