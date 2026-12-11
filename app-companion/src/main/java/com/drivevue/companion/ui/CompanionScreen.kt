@@ -20,6 +20,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
@@ -35,6 +36,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.drivevue.companion.auth.GoogleAuthManager
 import com.drivevue.companion.pairing.CompanionState
 import com.drivevue.companion.ui.theme.CompanionCardBg
 import com.drivevue.companion.ui.theme.CompanionCardBorder
@@ -48,13 +50,15 @@ import com.drivevue.companion.ui.theme.CompanionTextSecondary
 @Composable
 fun CompanionScreen(
     state: CompanionState,
-    onSignInGoogle: (email: String, name: String) -> Unit,
+    configuredClientId: String,
+    onSignInGoogle: (clientId: String) -> Unit,
+    onSignOut: () -> Unit,
     onPairWithQrUri: (uri: String) -> Unit,
     onReset: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var qrUriInput by remember { mutableStateOf("") }
-    var mockEmail by remember { mutableStateOf("movielover@gmail.com") }
+    var clientIdInput by remember(configuredClientId) { mutableStateOf(configuredClientId) }
 
     Column(
         modifier = modifier
@@ -132,7 +136,7 @@ fun CompanionScreen(
                 Spacer(modifier = Modifier.height(12.dp))
 
                 Text(
-                    text = "Requires drive.readonly scope to discover and stream your movie library. Tokens are stored encrypted in Android Keystore.",
+                    text = "Uses OAuth 2.0 + PKCE (drive.readonly scope) via Chrome Custom Tabs. Tokens are stored encrypted in Android Keystore.",
                     fontSize = 13.sp,
                     color = CompanionTextSecondary
                 )
@@ -143,57 +147,81 @@ fun CompanionScreen(
                     is CompanionState.Authenticated -> {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(8.dp))
                                 .background(CompanionCardBorder.copy(alpha = 0.5f))
                                 .padding(12.dp)
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(10.dp)
-                                    .clip(CircleShape)
-                                    .background(CompanionGreen)
-                            )
-                            Spacer(modifier = Modifier.width(10.dp))
-                            Column {
-                                Text(
-                                    text = "Connected as ${state.user.displayName}",
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = CompanionTextPrimary
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(10.dp)
+                                        .clip(CircleShape)
+                                        .background(CompanionGreen)
                                 )
-                                Text(
-                                    text = state.user.email,
-                                    fontSize = 12.sp,
-                                    color = CompanionTextSecondary
-                                )
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Column {
+                                    Text(
+                                        text = "Connected as ${state.user.displayName}",
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = CompanionTextPrimary
+                                    )
+                                    Text(
+                                        text = state.user.email,
+                                        fontSize = 12.sp,
+                                        color = CompanionTextSecondary
+                                    )
+                                }
+                            }
+                            OutlinedButton(onClick = onSignOut) {
+                                Text("Disconnect", color = CompanionTextPrimary, fontSize = 12.sp)
                             }
                         }
                     }
                     else -> {
-                        OutlinedTextField(
-                            value = mockEmail,
-                            onValueChange = { mockEmail = it },
-                            label = { Text("Google Account Email") },
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = CompanionRed,
-                                unfocusedBorderColor = CompanionCardBorder,
-                                focusedTextColor = CompanionTextPrimary,
-                                unfocusedTextColor = CompanionTextPrimary
+                        if (configuredClientId.isBlank()) {
+                            OutlinedTextField(
+                                value = clientIdInput,
+                                onValueChange = { clientIdInput = it },
+                                label = { Text("Android OAuth Client ID") },
+                                placeholder = { Text("123456-abc.apps.googleusercontent.com") },
+                                modifier = Modifier.fillMaxWidth(),
+                                singleLine = true,
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    focusedBorderColor = CompanionRed,
+                                    unfocusedBorderColor = CompanionCardBorder,
+                                    focusedTextColor = CompanionTextPrimary,
+                                    unfocusedTextColor = CompanionTextPrimary
+                                )
                             )
-                        )
 
-                        Spacer(modifier = Modifier.height(12.dp))
+                            Spacer(modifier = Modifier.height(8.dp))
+
+                            Text(
+                                text = "Tip: Set GOOGLE_OAUTH_CLIENT_ID in local.properties. Redirect URI: ${
+                                    GoogleAuthManager.defaultRedirectUri(clientIdInput.ifBlank { "com.drivevue.companion" })
+                                }",
+                                fontSize = 11.sp,
+                                color = CompanionTextSecondary
+                            )
+
+                            Spacer(modifier = Modifier.height(12.dp))
+                        }
 
                         Button(
-                            onClick = { onSignInGoogle(mockEmail, "Google Drive User") },
+                            onClick = { onSignInGoogle(clientIdInput) },
+                            enabled = clientIdInput.isNotBlank() && state !is CompanionState.PairingInProgress,
                             colors = ButtonDefaults.buttonColors(containerColor = CompanionRed),
                             shape = RoundedCornerShape(8.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text("Sign in with Google", fontWeight = FontWeight.Bold)
+                            Text("Continue with Google", fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -353,4 +381,3 @@ fun CompanionScreen(
         }
     }
 }
-

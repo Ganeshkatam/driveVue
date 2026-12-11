@@ -1,6 +1,27 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.compose.compiler)
+}
+
+val localProps = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.exists()) {
+        file.inputStream().use { load(it) }
+    }
+}
+
+val googleOAuthClientId = (
+    localProps.getProperty("GOOGLE_OAUTH_CLIENT_ID")
+        ?: System.getenv("GOOGLE_OAUTH_CLIENT_ID")
+        ?: ""
+    ).trim()
+
+val googleOAuthRedirectScheme = if (googleOAuthClientId.endsWith(".apps.googleusercontent.com")) {
+    "com.googleusercontent.apps." + googleOAuthClientId.removeSuffix(".apps.googleusercontent.com")
+} else {
+    "com.drivevue.companion"
 }
 
 android {
@@ -15,6 +36,9 @@ android {
         versionName = "1.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        buildConfigField("String", "GOOGLE_OAUTH_CLIENT_ID", "\"${googleOAuthClientId.replace("\"", "\\\"")}\"")
+        manifestPlaceholders["googleOAuthRedirectScheme"] = googleOAuthRedirectScheme
     }
 
     buildTypes {
@@ -31,6 +55,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     packaging {
@@ -54,6 +79,7 @@ dependencies {
     implementation(composeBom)
 
     implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.browser)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
@@ -63,9 +89,13 @@ dependencies {
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.material3)
 
+    implementation(libs.okhttp)
+    implementation(libs.gson)
+
     debugImplementation(libs.androidx.compose.ui.tooling)
 
     testImplementation(libs.junit)
+    testImplementation(libs.json)
+    testImplementation(libs.mockwebserver)
     testImplementation(libs.kotlinx.coroutines.test)
 }
-

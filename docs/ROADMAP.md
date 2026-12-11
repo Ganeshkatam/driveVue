@@ -23,7 +23,7 @@ This roadmap is synchronized with the **DriveVue — User Journey & Architecture
 - [x] Implement `TokenRevocationManager` to revoke Google OAuth tokens and wipe local credentials (`Settings and account -> Disconnect account`).
 - [x] Build Compose TV QR/PIN pairing screen with D-pad focus states (`:app-tv`) and Companion OAuth/pairing UI (`:app-companion`).
 - [x] Verify Phase 1 unit & integration tests (`AesGcmCipherTest`, `PairingSessionTest`, `ReplayProtectionManagerTest`, `LocalTokenBrokerIntegrationTest`, `TokenRevocationManagerTest`).
-- [ ] Wire real Google Sign-In / AppAuth OAuth browser flow on `:app-companion` with live OAuth client ID configuration.
+- [x] Implement real Google OAuth 2.0 + PKCE (`S256`) browser flow via Chrome Custom Tabs on `:app-companion` (with build-time `GOOGLE_OAUTH_CLIENT_ID` support in `local.properties`).
 - [ ] Add Hilt dependency injection modules and CI workflow (formatting, lint, unit tests).
 
 ---
