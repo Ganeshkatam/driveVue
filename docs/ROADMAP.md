@@ -40,17 +40,17 @@ This roadmap is synchronized with the **DriveVue — User Journey & Architecture
 
 ---
 
-## Phase 3 — Automatic Movie Metadata (TMDB Matching) *(Next)*
+## Phase 3 — Automatic Movie Metadata (TMDB Matching)
 
-- [ ] Implement filename normalizer (strip resolution, source, audio/video codecs; extract title and release year).
-- [ ] Implement TMDB REST API client (`search/movie`, `movie/{id}`, genre list) and attribution notice.
-- [ ] Implement confidence-based matching engine and manual match correction workflow (`Match TMDB metadata` journey step).
-- [ ] Cache normalized movie metadata, genres, posters, and backdrops in Room + Coil 3.
-- [ ] Add unit and MockWebServer contract tests for filename parsing and TMDB matching.
+- [x] Implement filename normalizer (strip resolution, source, audio/video codecs; extract title and release year).
+- [x] Implement TMDB REST API client (`search/movie`, `movie/{id}`, genre list) and attribution notice.
+- [x] Implement confidence-based matching engine and manual match correction workflow (`Match TMDB metadata` journey step).
+- [x] Cache normalized movie metadata, genres, posters, and backdrops in Room + Coil 3.
+- [x] Add unit and MockWebServer contract tests for filename parsing and TMDB matching.
 
 ---
 
-## Phase 4 — Netflix-Style Compose TV Interface
+## Phase 4 — Netflix-Style Compose TV Interface *(Next)*
 
 - [ ] Implement splash & onboarding check (`TV already paired?` -> pairing or library).
 - [ ] Implement Home screen with hero banner, Continue Watching, Recently Added, Popular Movies, and Genre rows (`Browse Home and movie rows`).

@@ -17,11 +17,24 @@ class DatabaseConvertersTest {
     }
 
     @Test
-    fun `empty and null lists convert safely`() {
+    fun `empty and null string lists convert safely`() {
         assertEquals("[]", converters.fromStringList(emptyList()))
         assertEquals("[]", converters.fromStringList(null))
         assertTrue(converters.toStringList(null).isEmpty())
         assertTrue(converters.toStringList("").isEmpty())
         assertTrue(converters.toStringList("corrupted_json").isEmpty())
+    }
+
+    @Test
+    fun `roundtrip genre integer list preserves ids and handles malformed json`() {
+        val genreIds = listOf(28, 878, 12)
+        val encoded = converters.fromIntList(genreIds)
+        val decoded = converters.toIntList(encoded)
+        assertEquals(genreIds, decoded)
+
+        assertEquals("[]", converters.fromIntList(emptyList()))
+        assertEquals("[]", converters.fromIntList(null))
+        assertTrue(converters.toIntList(null).isEmpty())
+        assertTrue(converters.toIntList("not_json").isEmpty())
     }
 }
