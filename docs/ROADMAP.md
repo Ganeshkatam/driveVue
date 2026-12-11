@@ -50,17 +50,17 @@ This roadmap is synchronized with the **DriveVue — User Journey & Architecture
 
 ---
 
-## Phase 4 — Netflix-Style Compose TV Interface *(Next)*
+## Phase 4 — Netflix-Style Compose TV Interface
 
-- [ ] Implement splash & onboarding check (`TV already paired?` -> pairing or library).
-- [ ] Implement Home screen with hero banner, Continue Watching, Recently Added, Popular Movies, and Genre rows (`Browse Home and movie rows`).
-- [ ] Implement empty library guidance and rescan trigger (`Videos found? -> No -> Show empty library and rescan help`).
-- [ ] Implement Movie Details screen (`Open movie details -> Play / Resume`), Search interface, and Settings/Disconnect screen (`Settings and account -> Disconnect account?`).
-- [ ] Add D-pad focus navigation, focus animations, and Compose UI tests.
+- [x] Implement splash & onboarding check (`TV already paired?` -> pairing or library).
+- [x] Implement Home screen with hero banner, Continue Watching, Recently Added, Popular Movies, and Genre rows (`Browse Home and movie rows`).
+- [x] Implement empty library guidance and rescan trigger (`Videos found? -> No -> Show empty library and rescan help`).
+- [x] Implement Movie Details screen (`Open movie details -> Play / Resume`), Search interface, and Settings/Disconnect screen (`Settings and account -> Disconnect account?`).
+- [x] Add D-pad focus navigation, focus animations, and Compose UI tests.
 
 ---
 
-## Phase 5 — Media3 Video Player
+## Phase 5 — Media3 Video Player *(Next)*
 
 - [ ] Integrate AndroidX Media3 (`ExoPlayer`) with Google Drive authenticated `DataSource` supporting HTTP `Range` seeking.
 - [ ] Support MP4, MKV, and device-supported AVI containers without hardcoding unsupported codecs.

@@ -10,19 +10,22 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import com.drivevue.core.database.converter.DatabaseConverters
 import com.drivevue.core.database.dao.DriveFileDao
 import com.drivevue.core.database.dao.MovieDao
+import com.drivevue.core.database.dao.WatchProgressDao
 import com.drivevue.core.database.entity.DriveFileEntity
 import com.drivevue.core.database.entity.GenreEntity
 import com.drivevue.core.database.entity.MovieEntity
 import com.drivevue.core.database.entity.SyncStateEntity
+import com.drivevue.core.database.entity.WatchProgressEntity
 
 @Database(
     entities = [
         DriveFileEntity::class,
         SyncStateEntity::class,
         MovieEntity::class,
-        GenreEntity::class
+        GenreEntity::class,
+        WatchProgressEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 @TypeConverters(DatabaseConverters::class)
@@ -30,6 +33,7 @@ abstract class DriveVueDatabase : RoomDatabase() {
 
     abstract fun driveFileDao(): DriveFileDao
     abstract fun movieDao(): MovieDao
+    abstract fun watchProgressDao(): WatchProgressDao
 
     companion object {
         private const val DATABASE_NAME = "drivevue.db"
@@ -81,6 +85,25 @@ abstract class DriveVueDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `watch_progress` (
+                        `driveFileId` TEXT NOT NULL,
+                        `positionMs` INTEGER NOT NULL,
+                        `durationMs` INTEGER NOT NULL,
+                        `isCompleted` INTEGER NOT NULL,
+                        `lastWatchedAtEpochMs` INTEGER NOT NULL,
+                        PRIMARY KEY(`driveFileId`)
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_watch_progress_lastWatchedAtEpochMs` ON `watch_progress` (`lastWatchedAtEpochMs`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_watch_progress_isCompleted` ON `watch_progress` (`isCompleted`)")
+            }
+        }
+
         @Volatile
         private var instance: DriveVueDatabase? = null
 
@@ -91,7 +114,7 @@ abstract class DriveVueDatabase : RoomDatabase() {
                     DriveVueDatabase::class.java,
                     DATABASE_NAME
                 )
-                    .addMigrations(MIGRATION_1_2)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                     .build()
                     .also { instance = it }
             }

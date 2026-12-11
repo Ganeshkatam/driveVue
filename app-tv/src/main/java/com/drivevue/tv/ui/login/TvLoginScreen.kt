@@ -438,7 +438,6 @@ fun DpadButton(
                 color = if (isFocused) DriveVueFocusRing else DriveVueCardBorder,
                 shape = RoundedCornerShape(10.dp)
             )
-            .focusable(interactionSource = interactionSource)
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,

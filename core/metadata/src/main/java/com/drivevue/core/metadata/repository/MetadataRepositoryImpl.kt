@@ -285,6 +285,11 @@ class MetadataRepositoryImpl @Inject constructor(
         return entities.map { it.toDomain(genreMap) }
     }
 
+    override suspend fun clearMetadata() {
+        movieDao.clearMovies()
+        movieDao.clearGenres()
+    }
+
     private suspend fun matchSingleFile(
         driveFileId: String,
         parsed: ParsedMediaFilename
